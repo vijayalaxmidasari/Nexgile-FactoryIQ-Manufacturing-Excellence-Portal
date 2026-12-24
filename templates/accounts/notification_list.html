@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Notifications — Nexgile FactoryIQ{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Notifications</h1>
+    <p class="text-muted mb-0">Alerts, assignments, and system updates for your account.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <div class="btn-group btn-group-sm" role="group">
+      <a href="{% url 'accounts:notification_list' %}?filter=all" class="btn {% if show_filter == 'all' %}btn-dark{% else %}btn-outline-secondary{% endif %}">All</a>
+      <a href="{% url 'accounts:notification_list' %}?filter=unread" class="btn {% if show_filter == 'unread' %}btn-dark{% else %}btn-outline-secondary{% endif %}">Unread</a>
+    </div>
+    <form method="post" action="{% url 'accounts:notification_mark_all_read' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-sm btn-outline-primary">
+        <i class="bi bi-check2-all me-1"></i> Mark All Read
+      </button>
+    </form>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="list-group list-group-flush">
+    {% for n in page_obj %}
+      <div class="list-group-item p-3 {% if not n.is_read %}bg-primary bg-opacity-10{% endif %}">
+        <div class="d-flex justify-content-between align-items-start gap-3">
+          <div class="d-flex gap-3">
+            <span class="notif-icon rounded-circle bg-white border d-inline-flex align-items-center justify-content-center flex-shrink-0">
+              <i class="bi {{ n.icon_class }} text-primary"></i>
+            </span>
+            <div>
+              <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                <span class="fw-semibold">{{ n.title }}</span>
+                <span class="badge {{ n.badge_class }}">{{ n.get_severity_display }}</span>
+                <span class="badge bg-light text-secondary border">{{ n.get_category_display }}</span>
+                {% if not n.is_read %}<span class="badge text-bg-dark">New</span>{% endif %}
+              </div>
+              <p class="text-muted small mb-1">{{ n.message }}</p>
+              <div class="text-muted x-small">{{ n.created_at|date:"M d, Y H:i" }}</div>
+            </div>
+          </div>
+          <div class="d-flex flex-column gap-1 flex-shrink-0">
+            {% if n.link_url %}
+              <a href="{{ n.link_url }}" class="btn btn-sm btn-outline-secondary">Open</a>
+            {% endif %}
+            {% if not n.is_read %}
+              <form method="post" action="{% url 'accounts:notification_mark_read' n.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" class="btn btn-sm btn-outline-primary w-100">Read</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    {% empty %}
+      <div class="p-5 text-center text-muted">
+        <i class="bi bi-bell-slash fs-2 d-block mb-2"></i>
+        No notifications to display.
+      </div>
+    {% endfor %}
+  </div>
+  {% include "includes/_pagination.html" %}
+</div>
+{% endblock %}

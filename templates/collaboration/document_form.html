@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Add Document — FactoryIQ{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h1 class="h3 fw-bold">Add Document</h1>
+    <p class="text-muted">Upload and manage project documents.</p>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <div class="mb-3">
+                <label class="form-label">Document Title</label>
+                {{ form.title }}
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Description</label>
+                {{ form.description }}
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Upload File</label>
+                {{ form.file }}
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Save Document
+            </button>
+
+            <a href="{% url 'collaboration:document_list' %}"
+               class="btn btn-outline-secondary">
+                Cancel
+            </a>
+        </form>
+    </div>
+</div>
+{% endblock %}

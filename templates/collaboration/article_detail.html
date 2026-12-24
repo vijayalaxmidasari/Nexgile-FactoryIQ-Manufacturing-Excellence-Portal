@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Article Details — FactoryIQ{% endblock %}
+
+{% block content %}
+
+<div class="mb-4">
+    <h1 class="h3 fw-bold">{{ article.title }}</h1>
+    <span class="badge text-bg-primary">
+        {{ article.category }}
+    </span>
+    <p class="text-muted mt-3">
+        {{ article.created_at|date:"d M Y" }}
+    </p>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-4">
+        <h5>Article Content</h5>
+        <p>{{ article.content|linebreaks }}</p>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-4">
+        <h4>Comments</h4>
+
+        {% for comment in comments %}
+            <div class="border-bottom py-3">
+                <p class="mb-1">{{ comment.content }}</p>
+                <small class="text-muted">
+                    {{ comment.created_at|date:"d M Y, H:i" }}
+                </small>
+            </div>
+        {% empty %}
+            <p class="text-muted">
+                No comments found.
+            </p>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+        <h4>Add a Comment</h4>
+
+        <form method="POST">
+            {% csrf_token %}
+
+            <div class="mb-3">
+                <label class="form-label">Your Comment</label>
+                {{ form.content }}
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Submit Comment
+            </button>
+
+            <a href="{% url 'collaboration:article_list' %}"
+               class="btn btn-outline-secondary">
+                Back to Articles
+            </a>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

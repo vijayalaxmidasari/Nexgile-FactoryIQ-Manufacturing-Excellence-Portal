@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Downtime Log — Nexgile FactoryIQ{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <a href="{% url 'production:overview' %}" class="text-decoration-none small text-muted"><i class="bi bi-arrow-left me-1"></i> Production Overview</a>
+    <h1 class="h3 fw-bold mt-1 mb-0">Downtime Events</h1>
+  </div>
+  {% if can_edit %}
+    <a href="{% url 'production:downtime_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Log Downtime</a>
+  {% endif %}
+</div>
+
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-8 col-md-5">
+        <label class="form-label small fw-medium">Reason Category</label>
+        <select name="category" class="form-select">
+          <option value="">All Reasons</option>
+          {% for value, label in categories %}
+            <option value="{{ value }}" {% if category_filter == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-4 col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-dark w-100">Filter</button>
+        <a href="{% url 'production:downtime_list' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-counterclockwise"></i></a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 small">
+      <thead class="table-light"><tr><th>Line</th><th>Work Order</th><th>Reason</th><th>Started</th><th>Duration</th><th>Reported By</th><th class="text-end">Action</th></tr></thead>
+      <tbody>
+        {% for dt in page_obj %}
+          <tr>
+            <td class="fw-medium">{{ dt.line.code }}</td>
+            <td>{% if dt.work_order %}<a href="{% url 'production:work_order_detail' dt.work_order.pk %}">{{ dt.work_order.wo_number }}</a>{% else %}—{% endif %}</td>
+            <td><span class="badge text-bg-warning">{{ dt.get_reason_category_display }}</span></td>
+            <td>{{ dt.started_at|date:"Y-m-d H:i" }}</td>
+            <td class="fw-medium">{{ dt.duration_minutes }} min</td>
+            <td>{{ dt.reported_by.display_name|default:"—" }}</td>
+            <td class="text-end">
+              {% if can_edit %}
+                <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" data-bs-toggle="modal" data-bs-target="#deleteModal"
+                        data-delete-url="{% url 'production:downtime_delete' dt.pk %}" data-delete-label="downtime event #{{ dt.pk }}"><i class="bi bi-trash"></i></button>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-center text-muted py-4">No downtime events logged.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "includes/_pagination.html" %}
+</div>
+{% include "includes/_delete_modal.html" %}
+{% endblock %}

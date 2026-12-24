@@ -1,0 +1,88 @@
+<aside class="app-sidebar offcanvas-lg offcanvas-start text-white" tabindex="-1" id="sidebarMenu" aria-label="Primary navigation">
+  <div class="offcanvas-header border-bottom border-secondary border-opacity-25 px-3 py-3">
+    <a href="{% url 'home' %}" class="text-decoration-none text-white d-flex align-items-center gap-2">
+      <span class="brand-mark rounded-2 d-inline-flex align-items-center justify-content-center">
+        <i class="bi bi-gear-wide-connected"></i>
+      </span>
+      <span class="lh-sm">
+        <span class="d-block fw-bold">FactoryIQ</span>
+        <span class="d-block small text-secondary">Nexgile Portal</span>
+      </span>
+    </a>
+    <button type="button" class="btn-close btn-close-white d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#sidebarMenu" aria-label="Close"></button>
+  </div>
+
+  <div class="offcanvas-body d-flex flex-column p-0">
+    <div class="d-none d-lg-flex align-items-center gap-2 px-3 py-3 border-bottom border-secondary border-opacity-25">
+      <a href="{% url 'home' %}" class="text-decoration-none text-white d-flex align-items-center gap-2">
+        <span class="brand-mark rounded-2 d-inline-flex align-items-center justify-content-center">
+          <i class="bi bi-gear-wide-connected"></i>
+        </span>
+        <span class="lh-sm">
+          <span class="d-block fw-bold fs-6">FactoryIQ</span>
+          <span class="d-block x-small text-light text-opacity-50">Manufacturing Excellence</span>
+        </span>
+      </a>
+    </div>
+
+    <nav class="nav flex-column px-2 py-3 gap-1 flex-grow-1">
+      <div class="sidebar-label px-3 mb-1">Overview</div>
+      <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'home' %}">
+        <i class="bi bi-speedometer2"></i>
+        <span>Dashboard</span>
+      </a>
+
+      <div class="sidebar-label px-3 mt-3 mb-1">Modules</div>
+      <a class="nav-link {% if request.resolver_match.app_name == 'programs' %}active{% endif %}" href="{% url 'programs:program_list' %}">
+        <i class="bi bi-kanban"></i>
+        <span>Program Tracking</span>
+      </a>
+      <a class="nav-link {% if request.resolver_match.app_name == 'production' %}active{% endif %}" href="{% url 'production:overview' %}">
+        <i class="bi bi-cpu"></i>
+        <span>Production Visibility</span>
+      </a>
+      <a class="nav-link {% if request.resolver_match.app_name == 'quality' %}active{% endif %}" href="{% url 'quality:overview' %}">
+        <i class="bi bi-shield-check"></i>
+        <span>Quality &amp; Compliance</span>
+      </a>
+      <a class="nav-link {% if request.resolver_match.app_name == 'supply_chain' %}active{% endif %}" href="{% url 'supply_chain:overview' %}">
+        <i class="bi bi-truck"></i>
+        <span>Supply Chain</span>
+      </a>
+      <a class="nav-link disabled-link" href="#module-after-sales">
+        <i class="bi bi-headset"></i>
+        <span>After-Sales Service</span>
+      </a>
+      <a class="nav-link disabled-link" href="#module-collaboration">
+        <i class="bi bi-folder2-open"></i>
+        <span>Docs &amp; Knowledge</span>
+      </a>
+
+      <div class="sidebar-label px-3 mt-3 mb-1">Account</div>
+      <a class="nav-link {% if request.resolver_match.url_name == 'notification_list' %}active{% endif %}" href="{% url 'accounts:notification_list' %}">
+        <i class="bi bi-bell"></i>
+        <span>Notifications</span>
+      </a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}" href="{% url 'accounts:profile' %}">
+        <i class="bi bi-person-circle"></i>
+        <span>My Profile</span>
+      </a>
+
+      {% if user.is_authenticated and user.is_portal_admin %}
+        <div class="sidebar-label px-3 mt-3 mb-1">Administration</div>
+        <a class="nav-link {% if 'user_' in request.resolver_match.url_name|default:'' %}active{% endif %}" href="{% url 'accounts:user_list' %}">
+          <i class="bi bi-people"></i>
+          <span>User Management</span>
+        </a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'audit_log_list' %}active{% endif %}" href="{% url 'accounts:audit_log_list' %}">
+          <i class="bi bi-journal-text"></i>
+          <span>Audit Logs</span>
+        </a>
+      {% endif %}
+    </nav>
+
+    <div class="p-3 border-top border-secondary border-opacity-25 small text-light text-opacity-50">
+      <i class="bi bi-database me-1"></i> DB: <code>factoryiq_dev</code>
+    </div>
+  </div>
+</aside>

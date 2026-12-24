@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Suppliers — Nexgile FactoryIQ{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div><a href="{% url 'supply_chain:overview' %}" class="text-decoration-none small text-muted"><i class="bi bi-arrow-left me-1"></i> Supply Chain</a><h1 class="h3 fw-bold mt-1 mb-0">Suppliers</h1></div>
+  {% if can_manage %}<a href="{% url 'supply_chain:supplier_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Add Supplier</a>{% endif %}
+</div>
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 small">
+      <thead class="table-light"><tr><th>Supplier</th><th>Country</th><th>Rating</th><th>OTD %</th><th>Lead Time</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+        {% for s in page_obj %}
+          <tr>
+            <td><div class="fw-semibold">{{ s.name }}</div><div class="x-small text-muted">{{ s.code }} &middot; {{ s.email|default:"—" }}</div></td>
+            <td>{{ s.country|default:"—" }}</td>
+            <td>{{ s.rating }} / 5</td>
+            <td>{{ s.on_time_delivery_pct }}%</td>
+            <td>{{ s.lead_time_days }} d</td>
+            <td><span class="badge {{ s.status_badge_class }}">{{ s.get_status_display }}</span></td>
+            <td class="text-end text-nowrap">
+              {% if can_manage %}
+                <a href="{% url 'supply_chain:supplier_update' s.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal"
+                        data-delete-url="{% url 'supply_chain:supplier_delete' s.pk %}" data-delete-label="supplier '{{ s.name }}'"><i class="bi bi-trash"></i></button>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-center text-muted py-5">No suppliers found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "includes/_pagination.html" %}
+</div>
+{% include "includes/_delete_modal.html" %}
+{% endblock %}

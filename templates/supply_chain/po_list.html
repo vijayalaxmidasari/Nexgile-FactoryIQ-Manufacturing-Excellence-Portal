@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Purchase Orders — Nexgile FactoryIQ{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div><a href="{% url 'supply_chain:overview' %}" class="text-decoration-none small text-muted"><i class="bi bi-arrow-left me-1"></i> Supply Chain</a><h1 class="h3 fw-bold mt-1 mb-0">Purchase Orders</h1></div>
+  {% if can_create_po %}<a href="{% url 'supply_chain:po_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> New PO</a>{% endif %}
+</div>
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 small">
+      <thead class="table-light"><tr><th>PO #</th><th>Supplier</th><th>Plant</th><th>Expected</th><th>Total</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+        {% for po in page_obj %}
+          <tr>
+            <td><a href="{% url 'supply_chain:po_detail' po.pk %}" class="fw-semibold text-decoration-none">{{ po.po_number }}</a></td>
+            <td>{{ po.supplier.name }}</td>
+            <td>{{ po.destination_plant.code|default:"—" }}</td>
+            <td class="{% if po.is_late %}text-danger fw-semibold{% endif %}">{{ po.expected_delivery_date|date:"Y-m-d" }}</td>
+            <td class="fw-medium">${{ po.total_amount|floatformat:2 }}</td>
+            <td><span class="badge {{ po.status_badge_class }}">{{ po.get_status_display }}</span></td>
+            <td class="text-end text-nowrap">
+              <a href="{% url 'supply_chain:po_detail' po.pk %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-eye"></i></a>
+              {% if can_manage %}
+                <a href="{% url 'supply_chain:po_update' po.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal"
+                        data-delete-url="{% url 'supply_chain:po_delete' po.pk %}" data-delete-label="PO '{{ po.po_number }}'"><i class="bi bi-trash"></i></button>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-center text-muted py-5">No purchase orders found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "includes/_pagination.html" %}
+</div>
+{% include "includes/_delete_modal.html" %}
+{% endblock %}

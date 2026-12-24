@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ po.po_number }} — Purchase Order — FactoryIQ{% endblock %}
+{% block content %}
+<div class="mb-3"><a href="{% url 'supply_chain:po_list' %}" class="text-decoration-none small text-muted"><i class="bi bi-arrow-left me-1"></i> Back to Purchase Orders</a></div>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+  <div>
+    <div class="d-flex gap-2 mb-1">
+      <span class="badge bg-dark">{{ po.po_number }}</span>
+      <span class="badge {{ po.status_badge_class }}">{{ po.get_status_display }}</span>
+    </div>
+    <h1 class="h3 fw-bold mb-1">{{ po.supplier.name }}</h1>
+    <p class="text-muted small mb-0">Destination: {{ po.destination_plant.name|default:"Not set" }} &middot; Expected: {{ po.expected_delivery_date|date:"Y-m-d" }} &middot; Total: <strong>${{ po.total_amount|floatformat:2 }}</strong></p>
+  </div>
+  {% if can_manage %}
+    <div class="d-flex gap-2">
+      {% if po.status != 'RECEIVED' and po.status != 'CANCELLED' %}
+        <form method="post" action="{% url 'supply_chain:po_receive' po.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-box-arrow-in-down me-1"></i> Receive PO</button>
+        </form>
+      {% endif %}
+      <a href="{% url 'supply_chain:po_update' po.pk %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil"></i></a>
+      <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteModal"
+              data-delete-url="{% url 'supply_chain:po_delete' po.pk %}" data-delete-label="PO '{{ po.po_number }}'"><i class="bi bi-trash"></i></button>
+    </div>
+  {% endif %}
+</div>
+<div class="card border-0 shadow-sm">
+  <div class="card-header bg-white border-bottom"><h2 class="h6 fw-bold mb-0">Order Line Items</h2></div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 small">
+      <thead class="table-light"><tr><th>SKU</th><th>Material</th><th>Ordered</th><th>Received</th><th>Unit Price</th><th class="text-end">Line Total</th></tr></thead>
+      <tbody>
+        {% for item in items %}
+          <tr>
+            <td class="fw-semibold">{{ item.material.sku }}</td>
+            <td>{{ item.material.name }}</td>
+            <td>{{ item.quantity_ordered }} {{ item.material.unit_of_measure }}</td>
+            <td>{{ item.quantity_received }}</td>
+            <td>${{ item.unit_price|floatformat:2 }}</td>
+            <td class="text-end fw-medium">${{ item.line_total|floatformat:2 }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="text-center text-muted py-4">No line items attached.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/_delete_modal.html" %}
+{% endblock %}

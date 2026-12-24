@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}{{ program.code }} — {{ program.name }} — FactoryIQ{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+  <a href="{% url 'programs:program_list' %}" class="text-decoration-none small text-muted">
+    <i class="bi bi-arrow-left me-1"></i> Back to Programs
+  </a>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+  <div>
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <span class="badge bg-dark">{{ program.code }}</span>
+      <span class="badge {{ program.status_badge_class }}">{{ program.get_status_display }}</span>
+      <span class="badge bg-light text-dark border">{{ program.get_phase_display }}</span>
+    </div>
+    <h1 class="h3 fw-bold mb-1">{{ program.name }}</h1>
+    <p class="text-muted small mb-0">
+      Customer: {{ program.customer_name|default:"Internal" }} &middot;
+      Manager: {{ program.manager.display_name|default:"Unassigned" }} &middot;
+      Target: {{ program.target_end_date|date:"Y-m-d" }}
+    </p>
+  </div>
+  {% if can_edit %}
+    <div class="d-flex gap-2">
+      <a href="{% url 'programs:program_update' program.pk %}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-pencil me-1"></i> Edit
+      </a>
+      <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteModal"
+              data-delete-url="{% url 'programs:program_delete' program.pk %}" data-delete-label="program '{{ program.code }}'">
+        <i class="bi bi-trash me-1"></i> Delete
+      </button>
+    </div>
+  {% endif %}
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm"><div class="card-body">
+    <div class="text-muted small">Progress</div>
+    <div class="fs-4 fw-bold">{{ program.progress_pct }}%</div>
+    <div class="progress mt-2" style="height: 6px;"><div class="progress-bar" style="width: {{ program.progress_pct }}%;"></div></div>
+  </div></div></div>
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm"><div class="card-body">
+    <div class="text-muted small">Budget</div>
+    <div class="fs-4 fw-bold">${{ program.budget|floatformat:2 }}</div>
+  </div></div></div>
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm"><div class="card-body">
+    <div class="text-muted small">Actual Cost</div>
+    <div class="fs-4 fw-bold">${{ program.actual_cost|floatformat:2 }}</div>
+    <div class="x-small text-muted">{{ program.budget_utilization_pct }}% utilized</div>
+  </div></div></div>
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm"><div class="card-body">
+    <div class="text-muted small">Budget Variance</div>
+    <div class="fs-4 fw-bold {% if program.budget_variance < 0 %}text-danger{% else %}text-success{% endif %}">
+      ${{ program.budget_variance|floatformat:2 }}
+    </div>
+  </div></div></div>
+</div>
+
+<ul class="nav nav-tabs mb-3" role="tablist">
+  <li class="nav-item"><a class="nav-link {% if active_tab == 'overview' %}active{% endif %}" href="?tab=overview">Overview</a></li>
+  <li class="nav-item"><a class="nav-link {% if active_tab == 'milestones' %}active{% endif %}" href="?tab=milestones">Milestones ({{ milestones.count }})</a></li>
+  <li class="nav-item"><a class="nav-link {% if active_tab == 'tasks' %}active{% endif %}" href="?tab=tasks">Tasks ({{ tasks.count }})</a></li>
+  <li class="nav-item"><a class="nav-link {% if active_tab == 'risks' %}active{% endif %}" href="?tab=risks">Risks ({{ risks.count }})</a></li>
+</ul>
+
+{% if active_tab == 'overview' %}
+  <div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+      <h2 class="h6 fw-bold mb-2">Program Description</h2>
+      <p class="text-muted mb-3">{{ program.description|default:"No description provided."|linebreaksbr }}</p>
+      <div class="row g-3 small">
+        <div class="col-6 col-md-3"><span class="text-muted d-block">Priority</span><strong>{{ program.get_priority_display }}</strong></div>
+        <div class="col-6 col-md-3"><span class="text-muted d-block">Start Date</span><strong>{{ program.start_date|date:"Y-m-d" }}</strong></div>
+        <div class="col-6 col-md-3"><span class="text-muted d-block">Target End</span><strong>{{ program.target_end_date|date:"Y-m-d" }}</strong></div>
+        <div class="col-6 col-md-3"><span class="text-muted d-block">Actual End</span><strong>{{ program.actual_end_date|date:"Y-m-d"|default:"—" }}</strong></div>
+      </div>
+    </div>
+  </div>
+
+{% elif active_tab == 'milestones' %}
+  <div class="card border-0 shadow-sm">
+    <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
+      <h2 class="h6 fw-bold mb-0">Milestones</h2>
+      {% if can_edit %}<a href="{% url 'programs:milestone_create' program.pk %}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i> Add Milestone</a>{% endif %}
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light"><tr><th>Title</th><th>Owner</th><th>Due Date</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>
+          {% for m in milestones %}
+            <tr>
+              <td class="fw-medium">{{ m.title }}</td>
+              <td class="small">{{ m.owner.display_name|default:"—" }}</td>
+              <td class="small {% if m.is_overdue %}text-danger fw-semibold{% endif %}">{{ m.due_date|date:"Y-m-d" }}</td>
+              <td><span class="badge {{ m.status_badge_class }}">{{ m.get_status_display }}</span></td>
+              <td class="text-end text-nowrap">
+                {% if can_edit %}
+                  <a href="{% url 'programs:milestone_update' m.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                  <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal"
+                          data-delete-url="{% url 'programs:milestone_delete' m.pk %}" data-delete-label="milestone '{{ m.title }}'"><i class="bi bi-trash"></i></button>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-center text-muted py-4">No milestones added yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+{% elif active_tab == 'tasks' %}
+  <div class="card border-0 shadow-sm">
+    <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
+      <h2 class="h6 fw-bold mb-0">Project Tasks</h2>
+      {% if can_edit %}<a href="{% url 'programs:task_create' program.pk %}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i> Add Task</a>{% endif %}
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light"><tr><th>Task</th><th>Milestone</th><th>Assignee</th><th>Priority</th><th>Due</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>
+          {% for t in tasks %}
+            <tr>
+              <td class="fw-medium">{{ t.title }}</td>
+              <td class="small text-muted">{{ t.milestone.title|default:"—" }}</td>
+              <td class="small">{{ t.assignee.display_name|default:"—" }}</td>
+              <td class="small">{{ t.get_priority_display }}</td>
+              <td class="small">{{ t.due_date|date:"Y-m-d"|default:"—" }}</td>
+              <td><span class="badge {{ t.status_badge_class }}">{{ t.get_status_display }}</span></td>
+              <td class="text-end text-nowrap">
+                {% if can_edit %}
+                  <a href="{% url 'programs:task_update' t.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                  <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal"
+                          data-delete-url="{% url 'programs:task_delete' t.pk %}" data-delete-label="task '{{ t.title }}'"><i class="bi bi-trash"></i></button>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" class="text-center text-muted py-4">No tasks added yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+{% elif active_tab == 'risks' %}
+  <div class="card border-0 shadow-sm">
+    <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
+      <h2 class="h6 fw-bold mb-0">Risk Register</h2>
+      {% if can_edit %}<a href="{% url 'programs:risk_create' program.pk %}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i> Log Risk</a>{% endif %}
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light"><tr><th>Risk</th><th>Severity</th><th>Likelihood</th><th>Owner</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>
+          {% for r in risks %}
+            <tr>
+              <td>
+                <div class="fw-medium">{{ r.title }}</div>
+                {% if r.mitigation_plan %}<div class="text-muted x-small">Mitigation: {{ r.mitigation_plan|truncatechars:80 }}</div>{% endif %}
+              </td>
+              <td><span class="badge {{ r.severity_badge_class }}">{{ r.get_severity_display }}</span></td>
+              <td class="small">{{ r.get_likelihood_display }}</td>
+              <td class="small">{{ r.owner.display_name|default:"—" }}</td>
+              <td><span class="badge bg-light text-dark border">{{ r.get_status_display }}</span></td>
+              <td class="text-end text-nowrap">
+                {% if can_edit %}
+                  <a href="{% url 'programs:risk_update' r.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                  <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal"
+                          data-delete-url="{% url 'programs:risk_delete' r.pk %}" data-delete-label="risk '{{ r.title }}'"><i class="bi bi-trash"></i></button>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="text-center text-muted py-4">No risks logged for this program.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endif %}
+
+{% include "includes/_delete_modal.html" %}
+{% endblock %}

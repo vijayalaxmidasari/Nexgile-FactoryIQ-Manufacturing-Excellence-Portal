@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ ncr.ncr_number }} — NCR — FactoryIQ{% endblock %}
+{% block content %}
+<div class="mb-3"><a href="{% url 'quality:ncr_list' %}" class="text-decoration-none small text-muted"><i class="bi bi-arrow-left me-1"></i> Back to NCRs</a></div>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+  <div>
+    <div class="d-flex gap-2 mb-1">
+      <span class="badge bg-dark">{{ ncr.ncr_number }}</span>
+      <span class="badge {{ ncr.severity_badge_class }}">{{ ncr.get_severity_display }}</span>
+      <span class="badge {{ ncr.status_badge_class }}">{{ ncr.get_status_display }}</span>
+    </div>
+    <h1 class="h3 fw-bold mb-1">{{ ncr.title }}</h1>
+    <p class="text-muted small mb-0">
+      Reported by {{ ncr.reported_by.display_name|default:"—" }} &middot;
+      Assigned to {{ ncr.assigned_to.display_name|default:"Unassigned" }}
+      {% if ncr.work_order %} &middot; WO: <a href="{% url 'production:work_order_detail' ncr.work_order.pk %}">{{ ncr.work_order.wo_number }}</a>{% endif %}
+    </p>
+  </div>
+  {% if can_manage %}
+    <div class="d-flex gap-2">
+      <a href="{% url 'quality:capa_create' ncr.pk %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i> Add CAPA</a>
+      <a href="{% url 'quality:ncr_update' ncr.pk %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil"></i></a>
+      <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteModal"
+              data-delete-url="{% url 'quality:ncr_delete' ncr.pk %}" data-delete-label="NCR '{{ ncr.ncr_number }}'"><i class="bi bi-trash"></i></button>
+    </div>
+  {% endif %}
+</div>
+<div class="card border-0 shadow-sm mb-4"><div class="card-body p-4 row g-3">
+  <div class="col-12 col-md-6"><h2 class="h6 fw-bold">Description</h2><p class="text-muted small mb-0">{{ ncr.description|default:"—"|linebreaksbr }}</p></div>
+  <div class="col-12 col-md-6"><h2 class="h6 fw-bold">Root Cause</h2><p class="text-muted small mb-0">{{ ncr.root_cause|default:"Pending investigation."|linebreaksbr }}</p></div>
+</div></div>
+<div class="card border-0 shadow-sm">
+  <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
+    <h2 class="h6 fw-bold mb-0">CAPA Actions ({{ capas.count }})</h2>
+    {% if can_manage %}<a href="{% url 'quality:capa_create' ncr.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-plus-lg"></i> Add</a>{% endif %}
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 small">
+      <thead class="table-light"><tr><th>CAPA #</th><th>Type</th><th>Description</th><th>Owner</th><th>Due Date</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+        {% for c in capas %}
+          <tr>
+            <td class="fw-semibold">{{ c.capa_number }}</td>
+            <td>{{ c.get_action_type_display }}</td>
+            <td>{{ c.description|truncatechars:60 }}</td>
+            <td>{{ c.owner.display_name|default:"—" }}</td>
+            <td class="{% if c.is_overdue %}text-danger fw-semibold{% endif %}">{{ c.due_date|date:"Y-m-d" }}</td>
+            <td><span class="badge {{ c.status_badge_class }}">{{ c.get_status_display }}</span></td>
+            <td class="text-end text-nowrap">
+              {% if can_manage %}
+                <a href="{% url 'quality:capa_update' c.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal"
+                        data-delete-url="{% url 'quality:capa_delete' c.pk %}" data-delete-label="CAPA '{{ c.capa_number }}'"><i class="bi bi-trash"></i></button>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-center text-muted py-4">No CAPA actions added yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/_delete_modal.html" %}
+{% endblock %}

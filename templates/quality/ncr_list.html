@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Non-Conformances (NCR) — Nexgile FactoryIQ{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <a href="{% url 'quality:overview' %}" class="text-decoration-none small text-muted"><i class="bi bi-arrow-left me-1"></i> Quality Overview</a>
+    <h1 class="h3 fw-bold mt-1 mb-0">Non-Conformances (NCR)</h1>
+  </div>
+  {% if can_log_ncr %}<a href="{% url 'quality:ncr_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Log NCR</a>{% endif %}
+</div>
+<div class="card border-0 shadow-sm mb-3"><div class="card-body">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-12 col-md-6"><label class="form-label small fw-medium">Search</label><input type="search" name="q" value="{{ query }}" class="form-control" placeholder="NCR number or title"></div>
+    <div class="col-8 col-md-4"><label class="form-label small fw-medium">Status</label>
+      <select name="status" class="form-select"><option value="">All Statuses</option>
+        {% for val, label in statuses %}<option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-4 col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-dark w-100">Filter</button>
+      <a href="{% url 'quality:ncr_list' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-counterclockwise"></i></a>
+    </div>
+  </form>
+</div></div>
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 small">
+      <thead class="table-light"><tr><th>NCR #</th><th>Title</th><th>Severity</th><th>Status</th><th>Assigned To</th><th>Created</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+        {% for ncr in page_obj %}
+          <tr>
+            <td><a href="{% url 'quality:ncr_detail' ncr.pk %}" class="fw-semibold text-decoration-none">{{ ncr.ncr_number }}</a></td>
+            <td>{{ ncr.title }}</td>
+            <td><span class="badge {{ ncr.severity_badge_class }}">{{ ncr.get_severity_display }}</span></td>
+            <td><span class="badge {{ ncr.status_badge_class }}">{{ ncr.get_status_display }}</span></td>
+            <td>{{ ncr.assigned_to.display_name|default:"—" }}</td>
+            <td>{{ ncr.created_at|date:"Y-m-d" }}</td>
+            <td class="text-end text-nowrap">
+              <a href="{% url 'quality:ncr_detail' ncr.pk %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-eye"></i></a>
+              {% if can_manage %}
+                <a href="{% url 'quality:ncr_update' ncr.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal"
+                        data-delete-url="{% url 'quality:ncr_delete' ncr.pk %}" data-delete-label="NCR '{{ ncr.ncr_number }}'"><i class="bi bi-trash"></i></button>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-center text-muted py-5">No NCRs found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "includes/_pagination.html" %}
+</div>
+{% include "includes/_delete_modal.html" %}
+{% endblock %}

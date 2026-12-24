@@ -1,0 +1,27 @@
+{% if page_obj.has_other_pages %}
+  <div class="card-footer bg-white border-top d-flex justify-content-between align-items-center flex-wrap gap-2 py-2 px-3">
+    <span class="text-muted small">
+      Showing page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+      ({{ page_obj.paginator.count }} total)
+    </span>
+    <nav aria-label="Pagination">
+      <ul class="pagination pagination-sm mb-0">
+        {% if page_obj.has_previous %}
+          <li class="page-item">
+            <a class="page-link" href="?{% if query %}q={{ query|urlencode }}&{% endif %}{% if role_filter %}role={{ role_filter|urlencode }}&{% endif %}{% if status_filter %}status={{ status_filter|urlencode }}&{% endif %}{% if phase_filter %}phase={{ phase_filter|urlencode }}&{% endif %}{% if category_filter %}category={{ category_filter|urlencode }}&{% endif %}{% if module_filter %}module={{ module_filter|urlencode }}&{% endif %}{% if action_filter %}action={{ action_filter|urlencode }}&{% endif %}{% if show_filter %}filter={{ show_filter|urlencode }}&{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>
+          </li>
+        {% else %}
+          <li class="page-item disabled"><span class="page-link">Previous</span></li>
+        {% endif %}
+        <li class="page-item active"><span class="page-link">{{ page_obj.number }}</span></li>
+        {% if page_obj.has_next %}
+          <li class="page-item">
+            <a class="page-link" href="?{% if query %}q={{ query|urlencode }}&{% endif %}{% if role_filter %}role={{ role_filter|urlencode }}&{% endif %}{% if status_filter %}status={{ status_filter|urlencode }}&{% endif %}{% if phase_filter %}phase={{ phase_filter|urlencode }}&{% endif %}{% if category_filter %}category={{ category_filter|urlencode }}&{% endif %}{% if module_filter %}module={{ module_filter|urlencode }}&{% endif %}{% if action_filter %}action={{ action_filter|urlencode }}&{% endif %}{% if show_filter %}filter={{ show_filter|urlencode }}&{% endif %}page={{ page_obj.next_page_number }}">Next</a>
+          </li>
+        {% else %}
+          <li class="page-item disabled"><span class="page-link">Next</span></li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+{% endif %}

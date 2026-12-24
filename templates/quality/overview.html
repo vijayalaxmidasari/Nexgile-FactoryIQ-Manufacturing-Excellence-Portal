@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Quality &amp; Compliance — Nexgile FactoryIQ{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Quality Management &amp; Compliance</h1>
+    <p class="text-muted mb-0">Inspections, Non-Conformances (NCR), CAPA tracking, and certifications.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'quality:inspection_list' %}" class="btn btn-outline-dark btn-sm"><i class="bi bi-clipboard-check me-1"></i> Inspections</a>
+    <a href="{% url 'quality:ncr_list' %}" class="btn btn-outline-danger btn-sm"><i class="bi bi-exclamation-octagon me-1"></i> NCRs</a>
+    <a href="{% url 'quality:compliance_list' %}" class="btn btn-outline-success btn-sm"><i class="bi bi-patch-check me-1"></i> Compliance</a>
+    {% if can_log_ncr %}<a href="{% url 'quality:ncr_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i> Log NCR</a>{% endif %}
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm"><div class="card-body">
+    <div class="text-muted small">First-Pass Yield</div><div class="fs-3 fw-bold text-success">{{ kpis.fpy }}%</div>
+  </div></div></div>
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm"><div class="card-body">
+    <div class="text-muted small">Open NCRs</div><div class="fs-3 fw-bold text-danger">{{ kpis.open_ncrs }}</div>
+  </div></div></div>
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm"><div class="card-body">
+    <div class="text-muted small">Overdue CAPAs</div><div class="fs-3 fw-bold text-warning">{{ kpis.overdue_capas }}</div>
+  </div></div></div>
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm"><div class="card-body">
+    <div class="text-muted small">Expiring (30d)</div><div class="fs-3 fw-bold text-info">{{ kpis.expiring_compliance }}</div>
+  </div></div></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-12 col-xl-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
+        <h2 class="h6 fw-bold mb-0">Open NCRs</h2><a href="{% url 'quality:ncr_list' %}" class="small text-decoration-none">View all</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light"><tr><th>NCR #</th><th>Title</th><th>Severity</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for ncr in open_ncrs %}
+              <tr>
+                <td><a href="{% url 'quality:ncr_detail' ncr.pk %}" class="fw-semibold text-decoration-none">{{ ncr.ncr_number }}</a></td>
+                <td>{{ ncr.title|truncatechars:40 }}</td>
+                <td><span class="badge {{ ncr.severity_badge_class }}">{{ ncr.get_severity_display }}</span></td>
+                <td><span class="badge {{ ncr.status_badge_class }}">{{ ncr.get_status_display }}</span></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-center text-muted py-4">No open NCRs.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-xl-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
+        <h2 class="h6 fw-bold mb-0">Recent Inspections</h2><a href="{% url 'quality:inspection_list' %}" class="small text-decoration-none">View all</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light"><tr><th>Code</th><th>Work Order</th><th>Type</th><th>Result</th></tr></thead>
+          <tbody>
+            {% for ins in recent_inspections %}
+              <tr>
+                <td class="fw-semibold">{{ ins.inspection_code }}</td>
+                <td>{{ ins.work_order.wo_number }}</td>
+                <td>{{ ins.get_inspection_type_display }}</td>
+                <td><span class="badge {{ ins.result_badge_class }}">{{ ins.get_result_display }}</span></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-center text-muted py-4">No inspections recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

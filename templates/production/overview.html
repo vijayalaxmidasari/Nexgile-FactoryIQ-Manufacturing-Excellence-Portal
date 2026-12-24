@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Production Visibility — Nexgile FactoryIQ{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Production Visibility</h1>
+    <p class="text-muted mb-0">Live line status, OEE metrics, work orders, and downtime tracking.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'production:work_order_list' %}" class="btn btn-outline-dark btn-sm"><i class="bi bi-list-task me-1"></i> Work Orders</a>
+    <a href="{% url 'production:downtime_list' %}" class="btn btn-outline-warning btn-sm"><i class="bi bi-clock-history me-1"></i> Downtime Log</a>
+    {% if can_edit %}
+      <a href="{% url 'production:plant_create' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-building me-1"></i> Add Plant</a>
+      <a href="{% url 'production:line_create' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-diagram-3 me-1"></i> Add Line</a>
+      <a href="{% url 'production:work_order_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i> New Work Order</a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- OEE & KPI Row -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm"><div class="card-body">
+    <div class="text-muted small">Overall OEE</div>
+    <div class="fs-3 fw-bold text-primary">{{ oee.oee }}%</div>
+    <div class="x-small text-muted">A: {{ oee.availability }}% &middot; P: {{ oee.performance }}% &middot; Q: {{ oee.quality }}%</div>
+  </div></div></div>
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm"><div class="card-body">
+    <div class="text-muted small">Lines Running</div>
+    <div class="fs-3 fw-bold text-success">{{ running_lines_count }} / {{ total_lines_count }}</div>
+  </div></div></div>
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm"><div class="card-body">
+    <div class="text-muted small">Active Work Orders</div>
+    <div class="fs-3 fw-bold">{{ active_wo_count }}</div>
+  </div></div></div>
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm"><div class="card-body">
+    <div class="text-muted small">Total Downtime</div>
+    <div class="fs-3 fw-bold text-danger">{{ total_downtime_hours }} h</div>
+  </div></div></div>
+</div>
+
+<!-- Line Status Board -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+    <h2 class="h6 fw-bold mb-0"><i class="bi bi-cpu me-2 text-primary"></i>Production Line Status Board</h2>
+    <span class="small text-muted">{{ plants.count }} Plant(s)</span>
+  </div>
+  <div class="card-body">
+    <div class="row g-3">
+      {% for line in lines %}
+        <div class="col-12 col-md-6 col-xl-4">
+          <div class="border rounded-3 p-3 h-100 bg-light bg-opacity-50">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <div>
+                <div class="fw-bold">{{ line.name }}</div>
+                <div class="text-muted x-small">{{ line.code }} &middot; {{ line.plant.name }}</div>
+              </div>
+              <span class="badge {{ line.status_badge_class }}">{{ line.get_status_display }}</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center small text-muted mt-3">
+              <span>Target: <strong>{{ line.target_units_per_hour }}</strong> units/hr</span>
+              {% if can_edit %}
+                <span>
+                  <a href="{% url 'production:line_update' line.pk %}" class="btn btn-sm btn-outline-primary py-0 px-2"><i class="bi bi-pencil"></i></a>
+                  <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" data-bs-toggle="modal" data-bs-target="#deleteModal"
+                          data-delete-url="{% url 'production:line_delete' line.pk %}" data-delete-label="line '{{ line.code }}'"><i class="bi bi-trash"></i></button>
+                </span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      {% empty %}
+        <div class="col-12 text-center text-muted py-4">No production lines configured yet.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Recent Work Orders -->
+<div class="card border-0 shadow-sm">
+  <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+    <h2 class="h6 fw-bold mb-0">Recent Work Orders</h2>
+    <a href="{% url 'production:work_order_list' %}" class="small text-decoration-none">View all</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light"><tr><th>WO #</th><th>Product</th><th>Line</th><th>Progress</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for wo in recent_work_orders %}
+          <tr>
+            <td><a href="{% url 'production:work_order_detail' wo.pk %}" class="fw-semibold text-decoration-none">{{ wo.wo_number }}</a></td>
+            <td class="small">{{ wo.product_name }}</td>
+            <td class="small">{{ wo.line.code }}</td>
+            <td style="min-width: 140px;">
+              <div class="d-flex align-items-center gap-2">
+                <div class="progress flex-grow-1" style="height: 7px;"><div class="progress-bar" style="width: {{ wo.completion_pct }}%;"></div></div>
+                <span class="x-small fw-medium">{{ wo.completion_pct }}%</span>
+              </div>
+            </td>
+            <td><span class="badge {{ wo.status_badge_class }}">{{ wo.get_status_display }}</span></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="text-center text-muted py-4">No work orders created yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/_delete_modal.html" %}
+{% endblock %}

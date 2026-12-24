@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Collaboration — FactoryIQ{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h1 class="h3 fw-bold">Collaboration, Docs & Knowledge</h1>
+    <p class="text-muted">
+        Manage documents and knowledge articles.
+    </p>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h5>Document Library</h5>
+                <p class="text-muted">
+                    Store and manage project documents.
+                </p>
+                <a href="{% url 'collaboration:document_list' %}"
+                   class="btn btn-primary">
+                    Open Documents
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h5>Knowledge Base</h5>
+                <p class="text-muted">
+                    Browse knowledge articles and information.
+                </p>
+                <a href="{% url 'collaboration:article_list' %}"
+                   class="btn btn-primary">
+                    Open Knowledge Base
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

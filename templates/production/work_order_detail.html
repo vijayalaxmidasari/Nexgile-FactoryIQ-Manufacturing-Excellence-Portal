@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}{{ wo.wo_number }} — Work Order — FactoryIQ{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+  <a href="{% url 'production:work_order_list' %}" class="text-decoration-none small text-muted"><i class="bi bi-arrow-left me-1"></i> Back to Work Orders</a>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+  <div>
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <span class="badge bg-dark">{{ wo.wo_number }}</span>
+      <span class="badge {{ wo.status_badge_class }}">{{ wo.get_status_display }}</span>
+    </div>
+    <h1 class="h3 fw-bold mb-1">{{ wo.product_name }}</h1>
+    <p class="text-muted small mb-0">
+      Line: {{ wo.line.code }} ({{ wo.line.plant.name }}) &middot;
+      Product Code: {{ wo.product_code }}
+      {% if wo.program %} &middot; Program: <a href="{% url 'programs:program_detail' wo.program.pk %}">{{ wo.program.code }}</a>{% endif %}
+    </p>
+  </div>
+  {% if can_edit %}
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'production:shift_log_create' wo.pk %}" class="btn btn-primary btn-sm"><i class="bi bi-journal-plus me-1"></i> Log Shift</a>
+      <a href="{% url 'production:downtime_create' %}?wo={{ wo.pk }}" class="btn btn-outline-warning btn-sm"><i class="bi bi-clock-history me-1"></i> Log Downtime</a>
+      <a href="{% url 'production:work_order_update' wo.pk %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil"></i></a>
+      <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteModal"
+              data-delete-url="{% url 'production:work_order_delete' wo.pk %}" data-delete-label="work order '{{ wo.wo_number }}'"><i class="bi bi-trash"></i></button>
+    </div>
+  {% endif %}
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm"><div class="card-body">
+    <div class="text-muted small">Completion</div>
+    <div class="fs-4 fw-bold">{{ wo.completed_qty }} / {{ wo.planned_qty }}</div>
+    <div class="x-small text-muted">{{ wo.completion_pct }}% done &middot; Scrap {{ wo.scrap_rate_pct }}%</div>
+  </div></div></div>
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm"><div class="card-body">
+    <div class="text-muted small">Work Order OEE</div>
+    <div class="fs-4 fw-bold text-primary">{{ oee.oee }}%</div>
+  </div></div></div>
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm"><div class="card-body">
+    <div class="text-muted small">Availability / Perf.</div>
+    <div class="fs-5 fw-bold">{{ oee.availability }}% / {{ oee.performance }}%</div>
+  </div></div></div>
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm"><div class="card-body">
+    <div class="text-muted small">Quality Rate</div>
+    <div class="fs-4 fw-bold text-success">{{ oee.quality }}%</div>
+  </div></div></div>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
+    <h2 class="h6 fw-bold mb-0">Shift Logs</h2>
+    {% if can_edit %}<a href="{% url 'production:shift_log_create' wo.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-plus-lg"></i> Add</a>{% endif %}
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 small">
+      <thead class="table-light"><tr><th>Date</th><th>Shift</th><th>Operator</th><th>Run / Plan (min)</th><th>Good</th><th>Defect</th><th>Cycle (s)</th><th class="text-end">Action</th></tr></thead>
+      <tbody>
+        {% for sl in shift_logs %}
+          <tr>
+            <td>{{ sl.log_date|date:"Y-m-d" }}</td>
+            <td>{{ sl.get_shift_display }}</td>
+            <td>{{ sl.operator_name|default:"—" }}</td>
+            <td>{{ sl.actual_run_minutes }} / {{ sl.planned_minutes }}</td>
+            <td class="text-success fw-medium">{{ sl.good_units }}</td>
+            <td class="text-danger fw-medium">{{ sl.defect_units }}</td>
+            <td>{{ sl.ideal_cycle_time_sec }}</td>
+            <td class="text-end">
+              {% if can_edit %}
+                <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" data-bs-toggle="modal" data-bs-target="#deleteModal"
+                        data-delete-url="{% url 'production:shift_log_delete' sl.pk %}" data-delete-label="shift log #{{ sl.pk }}"><i class="bi bi-trash"></i></button>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8" class="text-center text-muted py-4">No shift logs recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="card-header bg-white border-bottom">
+    <h2 class="h6 fw-bold mb-0">Downtime Events</h2>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 small">
+      <thead class="table-light"><tr><th>Reason</th><th>Started</th><th>Ended</th><th>Duration</th><th>Description</th></tr></thead>
+      <tbody>
+        {% for dt in downtimes %}
+          <tr>
+            <td><span class="badge text-bg-warning">{{ dt.get_reason_category_display }}</span></td>
+            <td>{{ dt.started_at|date:"Y-m-d H:i" }}</td>
+            <td>{{ dt.ended_at|date:"Y-m-d H:i"|default:"Ongoing" }}</td>
+            <td class="fw-medium">{{ dt.duration_minutes }} min</td>
+            <td class="text-muted">{{ dt.description|default:"—" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="text-center text-muted py-4">No downtime events linked to this work order.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/_delete_modal.html" %}
+{% endblock %}

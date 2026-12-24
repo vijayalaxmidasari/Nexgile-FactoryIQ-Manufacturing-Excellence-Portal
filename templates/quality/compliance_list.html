@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Compliance Records — Nexgile FactoryIQ{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <a href="{% url 'quality:overview' %}" class="text-decoration-none small text-muted"><i class="bi bi-arrow-left me-1"></i> Quality Overview</a>
+    <h1 class="h3 fw-bold mt-1 mb-0">Compliance &amp; Certifications</h1>
+  </div>
+  {% if can_manage %}<a href="{% url 'quality:compliance_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Add Record</a>{% endif %}
+</div>
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 small">
+      <thead class="table-light"><tr><th>Standard</th><th>Certificate #</th><th>Audit Date</th><th>Expiry Date</th><th>Auditor</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+        {% for rec in page_obj %}
+          <tr>
+            <td class="fw-semibold">{{ rec.standard_name }}</td>
+            <td>{{ rec.certificate_number|default:"—" }}</td>
+            <td>{{ rec.audit_date|date:"Y-m-d" }}</td>
+            <td class="{% if rec.is_expiring_soon %}text-warning fw-semibold{% endif %}">{{ rec.expiry_date|date:"Y-m-d" }}</td>
+            <td>{{ rec.auditor_name|default:"—" }}</td>
+            <td><span class="badge {{ rec.status_badge_class }}">{{ rec.get_status_display }}</span></td>
+            <td class="text-end text-nowrap">
+              {% if can_manage %}
+                <a href="{% url 'quality:compliance_update' rec.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal"
+                        data-delete-url="{% url 'quality:compliance_delete' rec.pk %}" data-delete-label="compliance record '{{ rec.standard_name }}'"><i class="bi bi-trash"></i></button>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-center text-muted py-5">No compliance records added yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "includes/_pagination.html" %}
+</div>
+{% include "includes/_delete_modal.html" %}
+{% endblock %}

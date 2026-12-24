@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Quality Inspections — Nexgile FactoryIQ{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <a href="{% url 'quality:overview' %}" class="text-decoration-none small text-muted"><i class="bi bi-arrow-left me-1"></i> Quality Overview</a>
+    <h1 class="h3 fw-bold mt-1 mb-0">Quality Inspections</h1>
+  </div>
+  {% if can_manage %}<a href="{% url 'quality:inspection_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> New Inspection</a>{% endif %}
+</div>
+<div class="card border-0 shadow-sm mb-3"><div class="card-body">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-8 col-md-4"><label class="form-label small fw-medium">Result</label>
+      <select name="result" class="form-select"><option value="">All Results</option>
+        {% for val, label in results %}<option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-4 col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-dark w-100">Filter</button>
+      <a href="{% url 'quality:inspection_list' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-counterclockwise"></i></a>
+    </div>
+  </form>
+</div></div>
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 small">
+      <thead class="table-light"><tr><th>Code</th><th>Work Order</th><th>Type</th><th>Pass / Fail</th><th>Result</th><th>Inspector</th><th>Date</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+        {% for ins in page_obj %}
+          <tr>
+            <td class="fw-semibold">{{ ins.inspection_code }}</td>
+            <td><a href="{% url 'production:work_order_detail' ins.work_order.pk %}">{{ ins.work_order.wo_number }}</a></td>
+            <td>{{ ins.get_inspection_type_display }}</td>
+            <td><span class="text-success">{{ ins.passed_qty }}</span> / <span class="text-danger">{{ ins.failed_qty }}</span></td>
+            <td><span class="badge {{ ins.result_badge_class }}">{{ ins.get_result_display }}</span></td>
+            <td>{{ ins.inspector.display_name|default:"—" }}</td>
+            <td>{{ ins.inspected_at|date:"Y-m-d H:i" }}</td>
+            <td class="text-end text-nowrap">
+              {% if can_manage %}
+                <a href="{% url 'quality:inspection_update' ins.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal"
+                        data-delete-url="{% url 'quality:inspection_delete' ins.pk %}" data-delete-label="inspection '{{ ins.inspection_code }}'"><i class="bi bi-trash"></i></button>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8" class="text-center text-muted py-5">No inspections recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "includes/_pagination.html" %}
+</div>
+{% include "includes/_delete_modal.html" %}
+{% endblock %}

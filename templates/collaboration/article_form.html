@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Add Knowledge Article — FactoryIQ{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h1 class="h3 fw-bold">Add Knowledge Article</h1>
+    <p class="text-muted">Create and share useful information.</p>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+        <form method="POST">
+            {% csrf_token %}
+
+            <div class="mb-3">
+                <label class="form-label">Article Title</label>
+                {{ form.title }}
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Category</label>
+                {{ form.category }}
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Content</label>
+                {{ form.content }}
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Save Article
+            </button>
+
+            <a href="{% url 'collaboration:article_list' %}"
+               class="btn btn-outline-secondary">
+                Cancel
+            </a>
+        </form>
+    </div>
+</div>
+{% endblock %}
